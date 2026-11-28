@@ -308,7 +308,7 @@ Note that the weight vectors connect every element of the input vector to every 
 If we're going by precise terminology, not all FFNs are fully connected. The fully-connectedness is one of the properties that define MLPs specifically.
 :::
 
-Unfortunately, this isn't quite enough. Dot products are linear functions, which means that if we just chained each layer's transformation as we have it, each layer collapses. By way of analogy, consider a function that defines a two-layer transformation with just normal, scalar values:
+Unfortunately, this isn't quite enough. As mentioned above, we'll be stacking two of these layers together. Dot products are linear functions, which means that if we just chained each layer's transformation as we have it, each layer collapses. By way of analogy, consider a function that defines a two-layer transformation with just normal, scalar values:
 
 $$
 \text{output}(x) = \underbrace{\underbrace{x \cdot s}_{1^{\text{st}}\text{ layer}} \cdot t}_{2^{\text{nd}}\text{ layer}}
@@ -351,7 +351,7 @@ Remember, all of this is just a single layer's transformation. But, since our LL
 :::{drawio} images/no-math/ffn-final
 :::
 
-That's it! A real FFN is much larger --- the biggest of the GPT-3 variants has an embedding dimension $d$ of 12,288 --- but the principle is the same.
+That's it! A real FFN is much wider --- the biggest of the GPT-3 variants has an embedding dimension $d$ of 12,288 --- but the principle is the same.
 
 :::::{seealso} Epilogue
 :class: dropdown
