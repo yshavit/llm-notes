@@ -477,7 +477,9 @@ Remember that we did this for one given query token. We repeat the process for e
 
 ### Multi-head attention
 
-TODO
+As computed above, each attention layer learns more or less one type of relationship between words. For example, an attention layer may learn that verbs go after the grammatical subject, or that if a word is preceded by "the", then the sentence is talking about a specific instance of that word. (In actuality, the relationships aren't always that straightforward.)
+
+But there are a lot of relationships to learn, and we only get one attention layer per transformer block! To help compact things, LLMs use {dfn}`multi-head attention`. This sounds fancy (and the math behind doing it efficiently is slightly tricky), but it basically means that instead of calculating a single attention using $d \times d$-sized weight matrices, we calculate $h$ attentions using $\frac{d}{h} \times \frac{d}{h}$-sized weight matrices.
 
 ### KV caching
 
