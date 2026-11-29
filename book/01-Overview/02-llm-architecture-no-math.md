@@ -563,7 +563,7 @@ Now `"the child ate"`:
       - reuse query vector $Q_{\text{"ate"}}$
       - attention score, weight, context vector
 
-You can see where this is going! Not only does every additional token increase the number of calculations we have to perform, but we _also_ need to redo all of the previous ones --- and those previous calculations grow as the sentence grows. And most of those operations are matrix multiplications, which are very expensive to compute. To predict the token after `"the child ate"`, we need to calculate nine vectors:
+You can see where this is going! Each new token adds three matrix multiplications, but it _also_ has to redo all of the matrix multiplications that came before it. To predict the token after `"the child ate"`, we need to calculate nine vectors:
 
 - For query token `"the"`:
   - $V_{\text{"the"}}$
@@ -578,7 +578,7 @@ You can see where this is going! Not only does every additional token increase t
   - $V_{\text{"ate"}}$
   - $K_{\text{"ate"}}$
 
-Generally speaking, to run inference on a prompt with $n$ tokens requires $3n$ matrix multiplications per token --- resulting in quadratic growth overall!
+Generally speaking, to run inference on a prompt with $n$ tokens requires $3n$ matrix multiplications per token --- resulting in quadratic growth overall.
 
 But as we're doing this, we can make two observations.
 
@@ -606,7 +606,7 @@ This means we can shortcut almost all of our work if we cache the key and value 
       - reuse query vector $Q_{\text{"ate"}}$
       - attention score, weight, context vector
 
-We've reduced our matrix multiplications from linear growth per token to a constant three: just the query, key, and value vectors for the new token at each pass. Because we're caching the $K$ and $V$ vectors, this optimization is called {dfn}`KV caching`. (Note that the query vectors are only ever used for the newest token, so we don't gain anything from caching them.)
+We've reduced our matrix multiplications from linear growth per token to a constant three: just the query, key, and value vectors for the new token at each pass. Because we're caching the $K$ and $V$ vectors, this optimization is called {dfn}`KV caching`. (Note that the query vector is only ever used for the "current" token, so we don't gain anything from caching it for future rounds.)
 
 LLMs use a combination of KV caching and uncached calculations. At every round of inference, they figure out what prefix of the prompt they've already seen, and use KV caching for that; then they use the normal attention calculation for everything else.
 
