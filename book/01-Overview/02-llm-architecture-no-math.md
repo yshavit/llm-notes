@@ -167,6 +167,7 @@ $$
 $$
 :::
 
+(output-logits)=
 #### Output logits
 
 The result of the LLM's inference is a vector of vectors: one vector per input token, whose value is a vector of logits that predicts that input's next token.
@@ -481,9 +482,139 @@ As computed above, each attention layer learns more or less one type of relation
 
 But there are a lot of relationships to learn, and we only get one attention layer per transformer block! To help compact things, LLMs use {dfn}`multi-head attention`. This sounds fancy (and the math behind doing it efficiently is slightly tricky), but it basically means that instead of calculating a single attention using $d \times d$-sized weight matrices, we calculate $h$ attentions using $\frac{d}{h} \times \frac{d}{h}$-sized weight matrices.
 
-### KV caching
+### KV and prompt caching
 
-TODO
+:::{important} This part saves you money!
+If you've heard of "prompt caching" or similar, and how the cached prompt is much cheaper than the uncached portion --- that's what this section explains.
+:::
+
+Let's review what happens as the LLM generates, one token at a time, "the child ate a pie." We'll look just at the attention layer, and to keep it simple we'll assume a single-head attention.
+
+First, it calculates the attention for `"the"`:
+
+1. Query token: `"the"`
+   1. Key token: `"the"`
+      - **matrix multiplication** → value vector $V_{\text{"the"}}$
+      - **matrix multiplication** → key vector: $K_{\text{"the"}}$
+      - **matrix multiplication** → query vector: $Q_{\text{"the"}}$
+      - attention score, weight, context vector
+
+Then it calculates attention for `"the child`". It has no memory of the previous calculations, so it has to start everything from scratch:
+
+1. Query token: `"the"`
+   1. Key token: `"the"`
+      - **matrix multiplication** → value vector $V_{\text{"the"}}$
+      - **matrix multiplication** → key vector: $K_{\text{"the"}}$
+      - **matrix multiplication** → query vector: $Q_{\text{"the"}}$
+      - attention score, weight, context vector
+2. Query token: `"child"`
+   1. Key token: `"the"`
+      - reuse value vector $V_{\text{"the"}}$
+      - reuse key vector: $K_{\text{"the"}}$
+      - **matrix multiplication** → query vector: $Q_{\text{"child"}}$
+      - attention score, weight, context vector
+   2. Key token: `"child"`
+      - **matrix multiplication** → value vector $V_{\text{"child"}}$
+      - **matrix multiplication** → key vector: $K_{\text{"child"}}$
+      - reuse query vector $Q_{\text{"child"}}$
+      - attention score, weight, context vector
+
+Note that there are a few vectors that we could compute once and then reuse:
+
+- $V_{\text{"the"}}$
+- $K_{\text{"the"}}$
+- $Q_{\text{"child"}}$
+
+Even though each round of inference doesn't remember the rounds before it, it's still free to remember and deduplicate the work it does within this round!
+
+Now `"the child ate"`:
+
+1. Query token: `"the"`
+   1. Key token: `"the"`
+      - **matrix multiplication** → value vector $V_{\text{"the"}}$
+      - **matrix multiplication** → key vector: $K_{\text{"the"}}$
+      - **matrix multiplication** → query vector: $Q_{\text{"the"}}$
+      - attention score, weight, context vector
+2. Query token: `"child"`
+   1. Key token: `"the"`
+      - reuse value vector $V_{\text{"the"}}$
+      - reuse key vector: $K_{\text{"the"}}$
+      - **matrix multiplication** → query vector: $Q_{\text{"child"}}$
+      - attention score, weight, context vector
+   2. Key token: `"child"`
+      - **matrix multiplication** → value vector $V_{\text{"child"}}$
+      - **matrix multiplication** → key vector: $K_{\text{"child"}}$
+      - reuse query vector $Q_{\text{"child"}}$ (from the `"the"` key token calculation)
+      - attention score, weight, context vector
+3. Query token: `"ate"`
+   1. Key token: `"the"`
+      - reuse value vector $V_{\text{"the"}}$
+      - reuse key vector $K_{\text{"the"}}$
+      - **matrix multiplication** → query vector: $Q_{\text{"ate"}}$
+      - attention score, weight, context vector
+   2. Key token: `"child"`
+      - reuse value vector $V_{\text{"child"}}$
+      - reuse key vector $K_{\text{"child"}}$
+      - reuse query vector $Q_{\text{"ate"}}$
+      - attention score, weight, context vector
+   3. Key token: `"ate"`
+      - **matrix multiplication** → value vector $V_{\text{"ate"}}$
+      - **matrix multiplication** → key vector: $K_{\text{"ate"}}$
+      - reuse query vector $Q_{\text{"ate"}}$
+      - attention score, weight, context vector
+
+You can see where this is going! Not only does every additional token increase the number of calculations we have to perform, but we _also_ need to redo all of the previous ones --- and those previous calculations grow as the sentence grows. And most of those operations are matrix multiplications, which are very expensive to compute. To predict the token after `"the child ate"`, we need to calculate nine vectors:
+
+- For query token `"the"`:
+  - $V_{\text{"the"}}$
+  - $K_{\text{"the"}}$
+  - $Q_{\text{"the"}}$
+- For query token `"child"`:
+  - $Q_{\text{"child"}}$
+  - $V_{\text{"child"}}$
+  - $K_{\text{"child"}}$
+- For query token `"ate"`:
+  - $Q_{\text{"ate"}}$
+  - $V_{\text{"ate"}}$
+  - $K_{\text{"ate"}}$
+
+Generally speaking, to run inference on a prompt with $n$ tokens requires $3n$ matrix multiplications per token --- resulting in quadratic growth overall!
+
+But as we're doing this, we can make two observations.
+
+1. We keep recalculating the same key and value vectors over and over.
+   - For example, by the time we calculate the context vector for `"ate"`, we've already calculated $V_{\text{"the"}}$ twice.
+2. Since we only care about the last [logit](#output-logits), we only need the last query token's context vectors at each step.
+   - For example, at `"the child ate"`, we only need the context vector for query token `"ate"`: that's the context vector that will feed into `"ate"`'s logit, and thus predict the next word.
+
+This means we can shortcut almost all of our work if we cache the key and value vectors. To calculate the next logit for `"the child ate"`, we can calculate _only_ the three vector for `"ate"`, and use the key and value caches for everything before it:
+
+1. Query token: `"ate"`
+   1. Key token: `"the"`
+      - cached value vector $V_{\text{"the"}}$
+      - cached key vector: $K_{\text{"the"}}$
+      - **matrix multiplication** → query vector: $Q_{\text{"ate"}}$
+      - attention score, weight, context vector
+   2. Key token: `"child"`
+      - cached value vector $V_{\text{"child"}}$
+      - cached key vector: $K_{\text{"child"}}$
+      - reuse query vector $Q_{\text{"ate"}}$
+      - attention score, weight, context vector
+   3. Key token: `"ate"`
+      - **matrix multiplication** → value vector $V_{\text{"ate"}}$
+      - **matrix multiplication** → key vector: $K_{\text{"ate"}}$
+      - reuse query vector $Q_{\text{"ate"}}$
+      - attention score, weight, context vector
+
+We've reduced our matrix multiplications from linear growth per token to a constant three: just the query, key, and value vectors for the new token at each pass. Because we're caching the $K$ and $V$ vectors, this optimization is called {dfn}`KV caching`. (Note that the query vectors are only ever used for the newest token, so we don't gain anything from caching them.)
+
+LLMs use a combination of KV caching and uncached calculations. At every round of inference, they figure out what prefix of the prompt they've already seen, and use KV caching for that; then they use the normal attention calculation for everything else.
+
+LLM vendors also provide {dfn}`prompt caching`, which is essentially KV caching within a session. Typically, KV caching would only apply within one chunk of generated text: you type something to the LLM, and it generates 100 tokens of output, employing KV caching to make those tokens cheaper. But LLM vendors are stateless, so when you type your next prompt in that session, the chat or coding harness sends the _full_ history of the conversation to the LLM, not just your latest entry. With prompt caching, the vendors save the KV cache even after they return a chunk of generated text to you, so that when your harness sends the next prompt (with its full history), the KV cache is "pre-warmed" with everything that the LLM has already seen.
+
+It's important to note that for this to work, the tokens that fall under the KV cache have to be exactly unchanged. For example, if you built up `"the child ate a pie"` but then switched it to `"the kid ate a pie"`, that would invalidate everything after `"the"`. This is particularly important for things like agentic coding harnesses, which often include system information in the prompt (available skills, operating system, and so on). If this system information changes mid-session, or if they're not careful about presenting it in exactly the same order after each user prompt, the LLM will not be able to use its KV cache for that prompt.
+
+Vendors also have a lifetime for the prompt cache. This is why you may find that each prompt in your session is relatively cheap, but then if you take a break for lunch, your first prompt when you get back is suddenly expensive. The vendor had been using the prompt cache, but it expired, so your first prompt after lunch had to calculate everything from zero.
 
 ## Summary
 
