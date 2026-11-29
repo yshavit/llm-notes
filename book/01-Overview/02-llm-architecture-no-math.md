@@ -388,81 +388,98 @@ In an FFN's layer, $ax$ is the matrix multiplication, and $b$ is the bias vector
 
 ### Self-attention
 
-:::{caution}
-TODO: this section describes the attention pairs backwards, I think!
-:::
-
 :::{tip} Tricky stuff ahead
 There's a lot going on in this section, so it may take a couple read-throughs and tracing through the steps. I'll try to walk it through as carefully as I can, but just be warned: if this seems hard to understand, it's because it is!
 :::
 
-After tokenization, the first step on our input embedding's journey is through the {dfn}`self-attention` mechanism. This part of the LLM specializes in figuring out the relationships between words, in context. For example, it learns why I wrote "this part of the LLM" and not "this LLM the part of", or why "the child ate a pie" is a sentence about lunch, and not mutant, flesh-eating pastries.
+After tokenization, the first step on our input embedding's journey is through the {dfn}`self-attention` mechanism. This part of the LLM specializes in figuring out the relationships between words. For example, it learns that we write "this part of the LLM" and not "this LLM the part of", or that "the child ate a pie" is a sentence about lunch, not flesh-eating pastries.
 
-To do this, we look at all the pairs of tokens in the sentence: `("the", "child")`, `("the", "ate")`, etc. Crucially, we want to consider each pair not in isolation, but in the general context of the prompt: where the words are in the prompt overall, how far away from each other they are, and so on. That contextual analysis is the heart of self-attention.
+To do this, we look at all the pairs of tokens in the sentence: `("the", "child")`, `("the", "ate")`, and so on. Crucially, we want to consider each pair not in isolation, but in the overall context of the prompt: where the words are in the prompt overall, how far away from each other they are, and so on. That contextual analysis is the heart of self-attention.
 
-Because the LLM is trying to predict the next token, we ignore pairs where the first word in the pair comes later in the prompt than the second: so `("the", "child")` is in, but `("child", "the")` is out. Without this restriction, the model would learn not just to predict future tokens, but also to retroactively "rationalize" past tokens; this isn't useful, and just confuses the model.
+Because the LLM's job is always to predict the next token, it never tries to "read ahead". Given "the child ate a pie", it learns how "pie" is affected by "child", but not how "child" is affected by "pie." That's because when it sees the partial prompt "the child ate a…", it hasn't seen "pie" yet, so it can't learn anything about how "child" is affected by this yet-unknown next word.
 
 :::{drawio} images/no-math/attention-generally
 :::
 
-Let's take a look at the inputs and outputs of this attention layer. The inputs are a vector of vectors, one $d$-dimensional vector for each of the input embeddings. The outputs will also be a vector of vectors, and to keep things simple, we'll have them all be $d$-dimensional as well.
+:::{tip} Some terminology
+:class: simple
+- The LLM jargon for "is affected by" is that the second word {dfn}`attends to` the first --- hence "attention". The "self" in "self-attention" refers to the fact that the prompt is looking at its own, internal relationships.
+- The word being affected ("pie") is the {dfn}`query token`
+- The word that affects the query token is the {dfn}`key token`
+
+For example, we can say that the query token "pie" attends to the key token "child".
+
+I'll be using these terms below, so it's important to keep them straight. Just remember that the query token is the one asking (querying) a question: "how should I attend to a given token that came before me?" It keys in on each of those preceding tokens one at a time, and then combines all of those answers into a single attention vector.
+:::
+
+Let's take a look at the inputs and outputs of this attention layer. The inputs are a vector of vectors, one $d$-dimensional vector for each of the input embeddings. The outputs will also be a vector of vectors, and they'll also be $d$-dimensional.
 
 :::{drawio} images/no-math/attention-flows
 :::
 
 So, what powers this transformation? There are lots of things that theoretically could do it, but it turns out that we can answer it efficiently by breaking the problem down to two smaller questions:
 
-1. **How strong** is the relationship the first word and the second?
-2. **What** can we learn about the relationship by looking at the second word?
+1. **How strongly** does the query token attend to the key token?
+2. **What** does the key token contribute to the sentence?
 
-:::{tip} What's in a name?
-:class: simple
-The first question is phrased, in LLM jargon, as how strongly the first word "attends to" the second --- hence "attention". The "self" in "self-attention" refers to the fact that the prompt is looking at its own, internal relationships.
-:::
-
-Note that "how strong" is a quantitative question, while "what" is a qualitative question. That means that the first question should be a scalar (recall [above](#how-we-use-scalars-and-vectors)) while the second is a vector.
+Note that "how strongly" is a quantitative question, while "what" is a qualitative question. That means that the first question should be a scalar (recall [above](#how-we-use-scalars-and-vectors)) while the second is a vector --- specifically, a $d$-vector.
 
 :::{drawio} images/no-math/attention-step-1
 :::
 
-Let's focus on the "what" question first. How can we turn the input embedding vector into this "what"-vector? Well, if we think of each of these $d$-vectors as a $1 \times d$ or $d \times 1$ matrix, then we can use a $d \times d$ matrix to turn the embedding into the "what":
+Let's focus on the "what" question first. Our inputs to the attention layer are $d$-vectors, which we can think of as a $1 \times d$ matrices. If we multiply each of these by a $d \times d$ matrix, then we get a new, different $1 \times d$ matrix, which we can think of as a $d$-vector. We call this the {dfn}`value vector`.
 
 :::{drawio} images/no-math/attention-wv-1
 :::
 
-That's straightforward enough! Now let's turn to the "how strong" question. How can we compute a scalar that describes the relationship between the first word and the second? To do that, we'll break this question down further:
+Okay, that was straightforward enough! Now let's turn to the "how strong" question. How can we compute a scalar that describes the relationship between the first word and the second? To do that, we'll break this question down further:
 
-1. **How** does the first word act in relationships?
-2. **How** does the second word act in relationships?
+1. **How** does the query token act in relationships?
+2. **How** does the key token act in relationships?
 
-Both of these are qualitative question, so we can describe each as a vector. If we describe them as equal-length vectors, then we can use the [dot product](#no-math-operations) to get the "how strong" scalar.
-
-:::{drawio} images/no-math/attention-step-2
-:::
-
-And we already know how to turn an embedding into a vector: we just need a $d \times d$ matrix:
+Both of these are qualitative question, so we want a vector for each. We already saw how to do this: we just need a $d \times d$ matrix, one for each question:
 
 :::{drawio} images/no-math/attention-step-3
 :::
 
-(We can trivially transpose a $d \times 1$ vector to a $1 \times d$, so the fact that the "2nd" vector is horizontal instead of vertical here doesn't matter.)
+And now that we have two equal-length vectors, we can calculate their dot product to get the scalar "how strong". We call this the attention {dfn}`attention score`.
 
-To recap:
-
-- To answer "how strong is the relationship" (a scalar), we calculated the dot product of two vectors: one for "how does the first word act in relationships" and one for "how does the second word act in relationships". To get each of those, we multiplied the corresponding input embedding with a matrix.
-- To answer "what can we learn about the relationship by looking at the second word" (a vector) we multiplied the second embedding by a matrix.
-
-While there are lots of input embeddings (one per input token), we'll only work with these three matrices. So for example, every time we look at an input embedding and ask "how does this act when it's the first word in a relationship", we'll always use the same "green" matrix. This matrix learns everything about what it means to be the first word in a pair, across all possible first-words.
-
-But now that we've calculated this scalar and this vector, what do we do with them?
-
-:::{important} TODO
-I need to finish this section
+:::{drawio} images/no-math/attention-score
 :::
 
-(multi-head goes here)
+:::{tip} Weight matrices
+All of the transformations used just three matrices: the query, key, and value weight matrices. While there are lots of input embeddings (one per input token), the attention calculations for all of them share these matrices.
 
-## KV caching
+For example, every time we look at an input embedding and ask "how does this behave as a query token?", we'll always use the same query matrix. This matrix learns everything about what it means to be a query, across all possible query tokens.
+:::
+
+Okay, so what have we calculated so far? For a given query token and key token pair, we've calculated its:
+
+- {dfn}`value vector` (from the key token $\times$ the value weight matrix)
+- {dfn}`attention score` (from the dot product of its query vector and key vector, which were in turn calculated from the key token $\times$ the key weight matrix, and similarly for the key)
+
+For a given query token, we'll do this for every key token that the query token attends to:
+
+:::{drawio} images/no-math/attention-values-and-scores
+:::
+
+Now we'll just:
+
+- Normalize the scores, so they all add up to 1.0 (in other words, normalize them to percentages).
+  - We call these normalized scores the {dfn}`attention weights`
+- Multiply each value vector by its attention weight
+- Add these weighted vectors to get the {dfn}`context vector`. This vector is what the query token contributes to the attention layer.
+
+:::{drawio} images/no-math/context-vector
+:::
+
+Remember that we did this for one given query token. We repeat the process for each query token, and that's the overall attention output.
+
+### Multi-head attention
+
+TODO
+
+### KV caching
 
 TODO
 
