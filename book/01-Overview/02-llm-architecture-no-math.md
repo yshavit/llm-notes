@@ -81,7 +81,7 @@ So:
 | Vector | 1                 |
 | Matrix | 2                 |
 
-The natural question is: "could we have an object with 4 indices? 5? More?" And the answer is: yes! The abstraction of "some object that requires $r$ indices to identify an individual element" is called a tensor, and $r$ is called its {dfn}`rank`.
+The natural question is: "could we have an object with 3 indices? 4? More?" And the answer is: yes! The abstraction of "some object that requires $r$ indices to identify an individual element" is called a tensor, and $r$ is called its {dfn}`rank`.
 
 | Object | a.k.a         |
 |--------|---------------|
