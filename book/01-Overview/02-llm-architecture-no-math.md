@@ -1,6 +1,6 @@
 # The LLM Architecture, Without Math
 
-:::{status} 0
+:::{status} 1
 :::
 
 By the end of this chapter, you'll have a good grasp on the general shape of a GPT 2.5-style LLM. You won't know the math, but you'll know the operations and how they mechanically fit together fairly concretely. If that's all you're looking for, this chapter may be all you need to sate your curiosity!
@@ -61,6 +61,40 @@ Generally speaking, we'll use each of these in distinct ways:
 - **Vectors** describe the qualitative **how** or **what** of something: "how do you feel?" or "what are you thinking about?"
 - **Matrices** are the **brains** of the LLM; they're how it thinks about the "how"/"what"-vectors that flow through it.
 +++
+
+:::{tip} Tensors
+:class: dropdown
+
+You may have heard about "tensors" in the context of AI. A tensor is the generalization of scalars, vectors, and matrices.
+
+Consider that a vector needs one number to identify its elements, which we call its {dfn}`index`: $V_1$ is the first element, $V_{2}$ is its second, and so on.
+
+Similarly, a matrix needs _two_ numbers to identify each element: $A_{1,1}$ represents the element at row 1, column 1; $A_{1, 2}$ represents the element at row 1, column 2, and so on.
+
+And on the other side, scalars need zero numbers to identify their elements: a scalar $123$ is just itself.
+
+So:
+
+| Object | Number of indices |
+|--------|-------------------|
+| Scalar | 0                 |
+| Vector | 1                 |
+| Matrix | 2                 |
+
+The natural question is: "could we have an object with 4 indices? 5? More?" And the answer is: yes! The abstraction of "some object that requires $r$ indices to identify an individual element" is called a tensor, and $r$ is called its {dfn}`rank`.
+
+| Object | a.k.a         |
+|--------|---------------|
+| Scalar | rank-0 tensor |
+| Vector | rank-1 tensor |
+| Matrix | rank-2 tensor |
+
+Tensors with rank $\ge 3$ don't have special names.
+
+In LLMs, these higher-ranked tensors are used for batching and parallelization. For example, a rank-3 tensor $T_{h, r, c}$ gets treated as $h$ matrices, each size $r \times c$. This is especially useful for processing within GPUs, which can perform that batching efficiently and in parallel.
+
+In this chapter, we won't worry ourselves with these optimizations, so we only need scalars, vectors, and matrices.
+:::
 
 ### The operations
 
@@ -206,10 +240,14 @@ Did I lose you a bit with the math? Here's where to snap back.
 
 Let's zoom in a bit and start to get some resolution into that "matrix math and stuff" stand-in. Inside that bubble are basically two main chunks: a series of {dfn}`transformer blocks`, followed by an output projection:
 
+(airplane-level-architecture-diagram)=
 :::{drawio} images/no-math/high-level-2
 :::
 
 We'll cover the transformer blocks more in the next sections. For now, all you need to know is that each one turns a $d$-vector into a different, but similarly-shaped $d$-vector. The first transformer's $d$-vectors are just the input embeddings; after that, each transformer's output is the next one's input.
+
+(output-projection)=
+#### Output projection
 
 At the end of the chain of transformers, the contents of our original $d$-vector input embeddings have been changed quite a bit --- but they're still $d$-vectors. What we need, however, are $v$-vectors for the logits. How do we do that?
 
@@ -616,10 +654,30 @@ It's important to note that for this to work, the tokens that fall under the KV 
 
 Vendors also have a lifetime for the prompt cache. This is why you may find that each prompt in your session is relatively cheap, but then if you take a break for lunch, your first prompt when you get back is suddenly expensive. The vendor had been using the prompt cache, but it expired, so your first prompt after lunch had to calculate everything from zero.
 
+:::{tip} Why no caching for the FFN?
+The FFN doesn't need KV caching. Since each token goes through the FFN completely independently, the approach of only calculating the last logit automatically means we only calculate the FFN for the token corresponding to that last logit.
+
+In other words, attention benefits from caching because it inherently looks back at previous tokens, to calculate their relationships. The FFN doesn't do that looking-back, so it doesn't benefit from caching.
+:::
+
 ## Summary
 
-TODO
+Now that we've gone through each component, let's see how they all fit together. This is the ["airplane-level" diagram above](#airplane-level-architecture-diagram), but with all the pieces filled in.
+
+:::{drawio} images/no-math/llm-full
+:::
+
+- At the top, we have a vector-of-vectors. "Outer" vector corresponds to one token in the prompt, and each "inner" one is that token's embedding.
+- A series of transformer blocks manipulate these embeddings.
+  - For attention, all of the embeddings get sucked into the attention layer, and out come attention embeddings, one per each output.
+  - For FFNs, each embedding is separately processed: it gets expanded to $4d$, and then reduced back to $d$.
+  - Residuals keep inputs and outputs connected at both steps, and across transformer blocks.
+- Finally, the [output projection](#output-projection) transforms each embedding into a [logit](#output-logits) that predicts the corresponding token's next token.
+
+A real LLM has many more transformer blocks: GPT 2's smallest model had 12 and GPT 3's largest model had 96 (GPT 3 was just a scaled-up version of GPT 2).
 
 ## Next up: *the real math!*
 
-Next up: the LLM architecture in all is gory details and math. I'll start with a refresher on what vectors and matrices are, and the handful of mathematical operations we'll need to use on them; then I'll get into what makes each one of these components tick, down to the multiplications and additions.
+At this point, you have a pretty solid understanding of the LLM's architecture. But of course, we've been doing it without any math.
+
+The rest of this book will go into the gory details. I'll start with with going over the basic mathematical objects (vectors, matrices, and tensors) in detail; then I'll get into what makes each one of the components described above tick, down to the multiplications and additions.
