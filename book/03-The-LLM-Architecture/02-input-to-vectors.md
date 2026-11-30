@@ -60,7 +60,7 @@ Let's look at each of these. To keep things simple, I'll keep all the characters
    This is just what it sounds like: we encode the text to bytes using UTF-8. We then treat each byte as a 1-byte sequence:
 
    $$
-   \text{"Hi Bob!"} \\ \downarrow \\[ 0.5em ]
+   \textqq{Hi Bob!} \\ \downarrow \\[ 0.5em ]
    \begin{array}{ccccccc}
    \texttt{H} & \texttt{i} & \texttt{\space} & \texttt{B} & \texttt{o} & \texttt{b} & \texttt{!} \\
    \texttt{(0x48} & \texttt{0x69} & \texttt{0x20} & \texttt{0x42} & \texttt{0x6f} & \texttt{0x62} & \texttt{0x21)} \\

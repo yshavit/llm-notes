@@ -494,36 +494,36 @@ First, it calculates the attention for `"the"`:
 
 1. Query token: `"the"`
    1. Key token: `"the"`
-      - **matrix multiplication** → value vector $V_{\text{"the"}}$
-      - **matrix multiplication** → key vector: $K_{\text{"the"}}$
-      - **matrix multiplication** → query vector: $Q_{\text{"the"}}$
+      - **matrix multiplication** → value vector $V_{\textqq{the}}$
+      - **matrix multiplication** → key vector: $K_{\textqq{the}}$
+      - **matrix multiplication** → query vector: $Q_{\textqq{the}}$
       - attention score, weight, context vector
 
 Then it calculates attention for `"the child`". It has no memory of the previous calculations, so it has to start everything from scratch:
 
 1. Query token: `"the"`
    1. Key token: `"the"`
-      - **matrix multiplication** → value vector $V_{\text{"the"}}$
-      - **matrix multiplication** → key vector: $K_{\text{"the"}}$
-      - **matrix multiplication** → query vector: $Q_{\text{"the"}}$
+      - **matrix multiplication** → value vector $V_{\textqq{the}}$
+      - **matrix multiplication** → key vector: $K_{\textqq{the}}$
+      - **matrix multiplication** → query vector: $Q_{\textqq{the}}$
       - attention score, weight, context vector
 2. Query token: `"child"`
    1. Key token: `"the"`
-      - reuse value vector $V_{\text{"the"}}$
-      - reuse key vector: $K_{\text{"the"}}$
-      - **matrix multiplication** → query vector: $Q_{\text{"child"}}$
+      - reuse value vector $V_{\textqq{the}}$
+      - reuse key vector: $K_{\textqq{the}}$
+      - **matrix multiplication** → query vector: $Q_{\textqq{child}}$
       - attention score, weight, context vector
    2. Key token: `"child"`
-      - **matrix multiplication** → value vector $V_{\text{"child"}}$
-      - **matrix multiplication** → key vector: $K_{\text{"child"}}$
-      - reuse query vector $Q_{\text{"child"}}$
+      - **matrix multiplication** → value vector $V_{\textqq{child}}$
+      - **matrix multiplication** → key vector: $K_{\textqq{child}}$
+      - reuse query vector $Q_{\textqq{child}}$
       - attention score, weight, context vector
 
 Note that there are a few vectors that we could compute once and then reuse:
 
-- $V_{\text{"the"}}$
-- $K_{\text{"the"}}$
-- $Q_{\text{"child"}}$
+- $V_{\textqq{the}}$
+- $K_{\textqq{the}}$
+- $Q_{\textqq{child}}$
 
 Even though each round of inference doesn't remember the rounds before it, it's still free to remember and deduplicate the work it does within this round!
 
@@ -531,59 +531,59 @@ Now `"the child ate"`:
 
 1. Query token: `"the"`
    1. Key token: `"the"`
-      - **matrix multiplication** → value vector $V_{\text{"the"}}$
-      - **matrix multiplication** → key vector: $K_{\text{"the"}}$
-      - **matrix multiplication** → query vector: $Q_{\text{"the"}}$
+      - **matrix multiplication** → value vector $V_{\textqq{the}}$
+      - **matrix multiplication** → key vector: $K_{\textqq{the}}$
+      - **matrix multiplication** → query vector: $Q_{\textqq{the}}$
       - attention score, weight, context vector
 2. Query token: `"child"`
    1. Key token: `"the"`
-      - reuse value vector $V_{\text{"the"}}$
-      - reuse key vector: $K_{\text{"the"}}$
-      - **matrix multiplication** → query vector: $Q_{\text{"child"}}$
+      - reuse value vector $V_{\textqq{the}}$
+      - reuse key vector: $K_{\textqq{the}}$
+      - **matrix multiplication** → query vector: $Q_{\textqq{child}}$
       - attention score, weight, context vector
    2. Key token: `"child"`
-      - **matrix multiplication** → value vector $V_{\text{"child"}}$
-      - **matrix multiplication** → key vector: $K_{\text{"child"}}$
-      - reuse query vector $Q_{\text{"child"}}$ (from the `"the"` key token calculation)
+      - **matrix multiplication** → value vector $V_{\textqq{child}}$
+      - **matrix multiplication** → key vector: $K_{\textqq{child}}$
+      - reuse query vector $Q_{\textqq{child}}$ (from the `"the"` key token calculation)
       - attention score, weight, context vector
 3. Query token: `"ate"`
    1. Key token: `"the"`
-      - reuse value vector $V_{\text{"the"}}$
-      - reuse key vector $K_{\text{"the"}}$
-      - **matrix multiplication** → query vector: $Q_{\text{"ate"}}$
+      - reuse value vector $V_{\textqq{the}}$
+      - reuse key vector $K_{\textqq{the}}$
+      - **matrix multiplication** → query vector: $Q_{\textqq{ate}}$
       - attention score, weight, context vector
    2. Key token: `"child"`
-      - reuse value vector $V_{\text{"child"}}$
-      - reuse key vector $K_{\text{"child"}}$
-      - reuse query vector $Q_{\text{"ate"}}$
+      - reuse value vector $V_{\textqq{child}}$
+      - reuse key vector $K_{\textqq{child}}$
+      - reuse query vector $Q_{\textqq{ate}}$
       - attention score, weight, context vector
    3. Key token: `"ate"`
-      - **matrix multiplication** → value vector $V_{\text{"ate"}}$
-      - **matrix multiplication** → key vector: $K_{\text{"ate"}}$
-      - reuse query vector $Q_{\text{"ate"}}$
+      - **matrix multiplication** → value vector $V_{\textqq{ate}}$
+      - **matrix multiplication** → key vector: $K_{\textqq{ate}}$
+      - reuse query vector $Q_{\textqq{ate}}$
       - attention score, weight, context vector
 
 You can see where this is going! Each new token adds three matrix multiplications, but it _also_ has to redo all of the matrix multiplications that came before it. To predict the token after `"the child ate"`, we need to calculate nine vectors:
 
 - For query token `"the"`:
-  - $V_{\text{"the"}}$
-  - $K_{\text{"the"}}$
-  - $Q_{\text{"the"}}$
+  - $V_{\textqq{the}}$
+  - $K_{\textqq{the}}$
+  - $Q_{\textqq{the}}$
 - For query token `"child"`:
-  - $Q_{\text{"child"}}$
-  - $V_{\text{"child"}}$
-  - $K_{\text{"child"}}$
+  - $Q_{\textqq{child}}$
+  - $V_{\textqq{child}}$
+  - $K_{\textqq{child}}$
 - For query token `"ate"`:
-  - $Q_{\text{"ate"}}$
-  - $V_{\text{"ate"}}$
-  - $K_{\text{"ate"}}$
+  - $Q_{\textqq{ate}}$
+  - $V_{\textqq{ate}}$
+  - $K_{\textqq{ate}}$
 
 Generally speaking, to run inference on a prompt with $n$ tokens requires $3n$ matrix multiplications per token --- resulting in quadratic growth overall.
 
 But as we're doing this, we can make two observations.
 
 1. We keep recalculating the same key and value vectors over and over.
-   - For example, by the time we calculate the context vector for `"ate"`, we've already calculated $V_{\text{"the"}}$ twice.
+   - For example, by the time we calculate the context vector for `"ate"`, we've already calculated $V_{\textqq{the}}$ twice.
 2. Since we only care about the last [logit](#output-logits), we only need the last query token's context vectors at each step.
    - For example, at `"the child ate"`, we only need the context vector for query token `"ate"`: that's the context vector that will feed into `"ate"`'s logit, and thus predict the next word.
 
@@ -591,19 +591,19 @@ This means we can shortcut almost all of our work if we cache the key and value 
 
 1. Query token: `"ate"`
    1. Key token: `"the"`
-      - cached value vector $V_{\text{"the"}}$
-      - cached key vector: $K_{\text{"the"}}$
-      - **matrix multiplication** → query vector: $Q_{\text{"ate"}}$
+      - cached value vector $V_{\textqq{the}}$
+      - cached key vector: $K_{\textqq{the}}$
+      - **matrix multiplication** → query vector: $Q_{\textqq{ate}}$
       - attention score, weight, context vector
    2. Key token: `"child"`
-      - cached value vector $V_{\text{"child"}}$
-      - cached key vector: $K_{\text{"child"}}$
-      - reuse query vector $Q_{\text{"ate"}}$
+      - cached value vector $V_{\textqq{child}}$
+      - cached key vector: $K_{\textqq{child}}$
+      - reuse query vector $Q_{\textqq{ate}}$
       - attention score, weight, context vector
    3. Key token: `"ate"`
-      - **matrix multiplication** → value vector $V_{\text{"ate"}}$
-      - **matrix multiplication** → key vector: $K_{\text{"ate"}}$
-      - reuse query vector $Q_{\text{"ate"}}$
+      - **matrix multiplication** → value vector $V_{\textqq{ate}}$
+      - **matrix multiplication** → key vector: $K_{\textqq{ate}}$
+      - reuse query vector $Q_{\textqq{ate}}$
       - attention score, weight, context vector
 
 We've reduced our matrix multiplications from linear growth per token to a constant three: just the query, key, and value vectors for the new token at each pass. Because we're caching the $K$ and $V$ vectors, this optimization is called {dfn}`KV caching`. (Note that the query vector is only ever used for the "current" token, so we don't gain anything from caching it for future rounds.)

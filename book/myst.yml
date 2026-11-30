@@ -26,6 +26,8 @@ project:
       keys:
         - "https://platform.openai.com/tokenizer"
         - "https://github.com/yshavit/llm-notes/blob/main/**"
+  math:
+    '\textqq': '\text{“#1”}'
 site:
   title: Yuval's Intro to LLMs
   template: book-theme
