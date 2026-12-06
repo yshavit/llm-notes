@@ -29,7 +29,7 @@ Even though this chapter will steer away from the details of the math, we do wan
 We'll be working with three kinds of operands:
 
 1. {dfn}`Scalars` are just numbers, like $1$ or $0.27$.
-2. {dfn}`Vectors` are list of things --- often of scalars, but really of anything. For example, $\begin{bmatrix}1 & 2 & 3 \end{bmatrix}$.
+2. {dfn}`Vectors` are lists of things --- often of scalars, but really of anything. For example, $\begin{bmatrix}1 & 2 & 3 \end{bmatrix}$.
 
    The vectors we'll see in our LLMs will all either be vectors of scalars, or vectors of vectors-of-scalars:
 
@@ -57,7 +57,7 @@ We can also think of vectors as a special case of matrices, where one of the sid
 +++
 Generally speaking, we'll use each of these in distinct ways:
 
-- **Scalars** describe quantitative **how much** of something: think of it as being like asking "on a scale of 1 to 10, ..."
+- **Scalars** describe quantitatively **how much** of something: think of it as being like asking "on a scale of 1 to 10, ..."
 - **Vectors** describe the qualitative **how** or **what** of something: "how do you feel?" or "what are you thinking about?"
 - **Matrices** are the **brains** of the LLM; they're how it thinks about the "how"/"what"-vectors that flow through it.
 +++
@@ -183,8 +183,8 @@ $$
 \begin{array}{rcll}
 \text{(first)}\texttt{ "time"}   & = & \begin{bmatrix}1.0 & 2.0 & 3.0 \; \dots\end{bmatrix} & + \begin{bmatrix}0.1 & 0.2 & 0.3 & \; \dots\end{bmatrix} \\[0.5em]
                                  & = & \begin{bmatrix}1.1 & 2.2 & 3.3 \; \dots\end{bmatrix} & \\[1.5em]
-             \texttt{ "after"}   & = & \begin{bmatrix}4.0 & 5.0 & 6.0 \; \dots\end{bmatrix} & + \begin{bmatrix}0.4 & 0.5 & 0.6 & \; \dots\end{bmatrix} \\[0.5em]
-                                 & = & \begin{bmatrix}4.4 & 5.5 & 6.6 \; \dots\end{bmatrix} & \\[1.5em]
+             \texttt{ "after"}   & = & \begin{bmatrix}5.0 & 6.0 & 7.0 \; \dots\end{bmatrix} & + \begin{bmatrix}0.4 & 0.5 & 0.6 & \; \dots\end{bmatrix} \\[0.5em]
+                                 & = & \begin{bmatrix}5.4 & 6.5 & 7.6 \; \dots\end{bmatrix} & \\[1.5em]
 \text{(second)}\texttt{ "time"}  & = & \begin{bmatrix}1.0 & 2.0 & 3.0 \; \dots\end{bmatrix} & + \begin{bmatrix}0.7 & 0.8 & 0.9 & \; \dots\end{bmatrix} \\[0.5em]
                                  & = & \begin{bmatrix}1.7 & 2.8 & 3.9 \; \dots\end{bmatrix} & \\[1.5em]
 \end{array}
@@ -224,6 +224,13 @@ $$
 
 Note that every token in the input gets a prediction. This is useful during training, but at inference we only care about the last prediction; we simply ignore the others.
 
+:::{note} The above is a bit inaccurate!
+:class: simple
+Logits aren't actually probabilities: they're unnormalized scores. Each one can be essentially any real number --- positive or negative --- and they don't have to sum to 100%. The LLM architecture applies a function called {dfn}`softmax`, which translates the logits vector into a vector of probabilities.
+
+Since we're not interested in that level of detail, I'm just going to call the "logits that then get normalized into probabilities" combination "logits" in this chapter.
+:::
+
 #### In summary
 
 :::{important} Important!
@@ -233,7 +240,7 @@ Did I lose you a bit with the math? Here's where to snap back.
 
 - Our inputs are a bunch of $d$-vectors, one per input. These encode what we trivially know about the input (its token and position).
   - $d$ is the {dfn}`embedding dimension` --- basically, how much information we can learn about any given token.
-- Out outputs are a bunch of $v$-vectors, one per input. These encode our predictions for each input (its logits).
+- Our outputs are a bunch of $v$-vectors, one per input. These encode our predictions for each input (its logits).
   - $v$ is the vocabulary size: how many tokens does this LLM know.
 
 ### Airplane-level view
@@ -256,7 +263,7 @@ First, remember that we can [turn each vector into a matrix](#vector-or-matrix) 
 :::{drawio} images/no-math/output-projection-unknown
 :::
 
-The [matrix multiplication described above](#no-math-matrix-multiplication) does exactly that. All we need is a $d \times v$ matrix, which we multiply our $d \times 1$ matrix by to get the $v \times 1$ matrix:
+The [matrix multiplication described above](#no-math-matrix-multiplication) does exactly that. All we need is a $d \times v$ matrix, which we multiply our $1 \times d$ matrix by to get the $1 \times v$ matrix:
 
 :::{drawio} images/no-math/output-projection
 :::
@@ -287,11 +294,20 @@ Both the FFN and self-attention layer take $d$-vectors as input and produce $d$-
 :::{drawio} images/no-math/residuals
 :::
 
-It turns out that these simple residuals are extremely important! Without them, the FFN and attention layers have to learn two separate things: the "core" knowledge (like "cats are animals") as well as how to apply that knowledge to the input. This tends to make them over-fit their data and cause "sharp corners" in the transformations, which in turn limits how many such layers you can stack. Since each transformer represents a unit of learning, limiting the number of transformers in the LLM means there's a ceiling on how smart the LLM can be.
+It turns out that these simple residuals are extremely important! Without them, the FFN and attention layers have to learn two things at once: the "core" knowledge (like "cats are animals") as well as how to apply that knowledge to the input. Residuals keep the original piece of information ("cat"), letting the transformer block focus on augmenting that information rather than coming up with a whole new "cat-and-cats-are-also-animals" from scratch.
 
-Residuals take care of the "apply that knowledge to the input" aspect, allowing the FFN and attention layers focus on learning just their core knowledge. This eliminates the limit on stacking, which is what lets LLM vendors build the trillion-parameter LLMs that have become so powerful.
+This ends up being particularly important when training LLMs with many transformer blocks. Since each block represents a chunk of learning, limiting the number of blocks in the LLM means there's a ceiling on how smart the LLM can be.
 
 If you're interested in a deeper dive, [this YouTube video](https://www.youtube.com/watch?v=QgH9sr7G13Q) does a great job of walking through the history and visualizations.
+
+:::::{note} Layer normalization
+:class: simple
+There's one more aspect to a transformer block: a function called layer normalization ({dfn}`LayerNorm` for short), which is applied to each token's representation twice per transformer block: once right before attention, and once right before the FFN.
+
+:::{drawio} images/no-math/ffn-high-level-with-layernorm
+
+This layer normalizes all of the values to center them around 0 and in the same general ± range. That makes for a smoother transition between layers, which makes training more effective.
+:::::
 
 ## The transformer components
 
@@ -319,7 +335,7 @@ The overall input to our FFN layer is the vector of $d$-vectors, but the FFN act
 
 Let's dig in and see how the FFN actually works. As above, we'll start high-level and zoom in.
 
-An FFN consists of two or more transformations from one vector into another, in a chain. Each vector the chain produces is called a {dfn}`layer`: the last vector is called the {dfn}`output layer`, and all the ones before it are called {dfn}`hidden layers`. In general AI contexts, an FFN can have arbitrarily many hidden layers, but in LLM transformers, we almost always have just one. In GPT2/3-style LLMs, the hidden layer has dimensionality $4d$, where $d$ is the size of the embedding vector we discussed above.
+An FFN consists of two or more transformations from one vector into another, in a chain. Each vector the chain produces is called a {dfn}`layer`: the last vector is called the {dfn}`output layer`, and all the ones before it are called {dfn}`hidden layers`. In general AI contexts, an FFN can have arbitrarily many hidden layers, but in LLM transformers, we almost always have just one. In GPT-2-style LLMs, the hidden layer has dimensionality $4d$, where $d$ is the size of the embedding vector we discussed above.
 
 Here's how that looks, focusing on just one of the $d$-vector inputs (since, as mentioned above, the FFN works on each one separately):
 
@@ -403,7 +419,7 @@ To see what actually happens, let's first take another look at a single layer's 
 
 (I also removed the transformation's grouping box, just to simplify the diagram.)
 
-Next, let's change the our visual grouping of the weight vectors. We're not changing anything about the operations here, purely how we think of them. Instead of three separate vectors, we're now going to think of them as one collection of three vectors. At this point, we're not interested in the activation functions, so we'll just kinda dim them a bit.
+Next, let's change our visual grouping of the weight vectors. We're not changing anything about the operations here, purely how we think of them. Instead of three separate vectors, we're now going to think of them as one collection of three vectors. At this point, we're not interested in the activation functions, so we'll just kinda dim them a bit.
 
 :::{drawio} images/no-math/ffn-intermediate-groupings
 :::
@@ -476,7 +492,7 @@ Okay, that was straightforward enough! Now let's turn to the "how strong" questi
 1. **How** does the query token act in relationships?
 2. **How** does the key token act in relationships?
 
-Both of these are qualitative question, so we want a vector for each. We already saw how to do this: we just need a $d \times d$ matrix, one for each question:
+Both of these are qualitative questions, so we want a vector for each. We already saw how to do this: we just need a $d \times d$ matrix, one for each question:
 
 :::{drawio} images/no-math/attention-step-3
 :::
@@ -518,7 +534,7 @@ Remember that we did this for one given query token. We repeat the process for e
 
 As computed above, each attention layer learns more or less one type of relationship between words. For example, an attention layer may learn that verbs go after the grammatical subject, or that if a word is preceded by "the", then the sentence is talking about a specific instance of that word. (In actuality, the relationships aren't always that straightforward.)
 
-But there are a lot of relationships to learn, and we only get one attention layer per transformer block! To help compact things, LLMs use {dfn}`multi-head attention`. This sounds fancy (and the math behind doing it efficiently is slightly tricky), but it basically means that instead of calculating a single attention using $d \times d$-sized weight matrices, we calculate $h$ attentions using $\frac{d}{h} \times \frac{d}{h}$-sized weight matrices.
+But there are a lot of relationships to learn, and we only get one attention layer per transformer block! To help compact things, LLMs use {dfn}`multi-head attention`. This sounds fancy (and the math behind doing it efficiently is slightly tricky), but it basically means that instead of calculating a single attention using $d \times d$-sized weight matrices, we calculate $h$ attentions using $d \times \frac{d}{h}$-sized weight matrices. Each head is a bit less powerful, but in return we get to learn more relationships per transformer block.
 
 #### KV and prompt caching
 
@@ -625,7 +641,7 @@ But as we're doing this, we can make two observations.
 2. Since we only care about the last [logit](#output-logits), we only need the last query token's context vectors at each step.
    - For example, at `"the child ate"`, we only need the context vector for query token `"ate"`: that's the context vector that will feed into `"ate"`'s logit, and thus predict the next word.
 
-This means we can shortcut almost all of our work if we cache the key and value vectors. To calculate the next logit for `"the child ate"`, we can calculate _only_ the three vector for `"ate"`, and use the key and value caches for everything before it:
+This means we can shortcut almost all of our work if we cache the key and value vectors. To calculate the next logit for `"the child ate"`, we can calculate _only_ the three vectors for `"ate"`, and use the key and value caches for everything before it:
 
 1. Query token: `"ate"`
    1. Key token: `"the"`
@@ -674,10 +690,10 @@ Now that we've gone through each component, let's see how they all fit together.
   - Residuals keep inputs and outputs connected at both steps, and across transformer blocks.
 - Finally, the [output projection](#output-projection) transforms each embedding into a [logit](#output-logits) that predicts the corresponding token's next token.
 
-A real LLM has many more transformer blocks: GPT 2's smallest model had 12 and GPT 3's largest model had 96 (GPT 3 was just a scaled-up version of GPT 2).
+A real LLM has many more transformer blocks: GPT 2's smallest model had 12 and GPT 3's largest model had 96.
 
 ## Next up: *the real math!*
 
 At this point, you have a pretty solid understanding of the LLM's architecture. But of course, we've been doing it without any math.
 
-The rest of this book will go into the gory details. I'll start with with going over the basic mathematical objects (vectors, matrices, and tensors) in detail; then I'll get into what makes each one of the components described above tick, down to the multiplications and additions.
+The rest of this book will go into the gory details. I'll start with going over the basic mathematical objects (vectors, matrices, and tensors) in detail; then I'll get into what makes each one of the components described above tick, down to the multiplications and additions.
