@@ -305,6 +305,7 @@ If you're interested in a deeper dive, [this YouTube video](https://www.youtube.
 There's one more aspect to a transformer block: a function called layer normalization ({dfn}`LayerNorm` for short), which is applied to each token's representation twice per transformer block: once right before attention, and once right before the FFN.
 
 :::{drawio} images/no-math/ffn-high-level-with-layernorm
+:::
 
 This layer normalizes all of the values to center them around 0 and in the same general ± range. That makes for a smoother transition between layers, which makes training more effective.
 :::::
