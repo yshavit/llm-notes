@@ -41,7 +41,7 @@ This book will primarily focus on the first two perspectives. It leaves the thir
 
 For more implementation details, you should refer to resources like [Sebastian Raschka's _Build a Large Language Model (From Scratch)_][Raschka] or [Hugging Face's course] (which I haven't read, but I hear good things about).
 
-:::{note} This is not standard terminology
+:::{warning} This is not standard terminology
 The way I break down these perspectives --- and in particular, the separation between fundamental concepts and algebraic reformulations --- isn't standard. Most texts combine the concepts and algebraic formulations, which makes for a more streamlined description, but one that I find harder to understand.
 
 If you read other materials on LLMs, just be aware that they'll likely combine perspectives 1 and 2 into just a single "here's what's going on".
@@ -73,8 +73,24 @@ That said, I'll sometimes need to tease ahead to topics that I'll discuss in det
 
 Throughout the book, I'll use callouts like this:
 
-:::{note} Example
-Some explanatory text.
+:::{note} Context & conventions
+General background, chapter-wide assumptions, or notes about simplifying details
+:::
+
+:::{tip} Building intuition
+Help build intuition or answer "wait, why?" questions
+:::
+
+:::{seealso} Deep-dives & refreshers
+Self-contained detours, implementation details, or in-the-weeds background. (You can generally skip these if you like.)
+:::
+
+:::{important} Key takeaways
+Critical concepts, or critical distinctions.
+:::
+
+:::{warning} Pitfalls & tricky bits
+Things that tripped me up, and may trip you up as well!
 :::
 
 Some of these will be collapsed and are expandable; others are just visual blocks.

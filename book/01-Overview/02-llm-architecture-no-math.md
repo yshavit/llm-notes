@@ -5,7 +5,7 @@
 
 By the end of this chapter, you'll have a good grasp on the general shape of a GPT 2.5-style LLM. You won't know the math, but you'll know the operations and how they mechanically fit together fairly concretely. If that's all you're looking for, this chapter may be all you need to sate your curiosity!
 
-:::{tip} This chapter is optional
+:::{note} This chapter is optional
 On the other hand, if you prefer to learn things from the bottom up, you may want to skip this chapter; the next section of the book, "The LLM Architecture", covers everything this chapter does but in greater detail.
 :::
 
@@ -62,7 +62,7 @@ Generally speaking, we'll use each of these in distinct ways:
 - **Matrices** are the **brains** of the LLM; they're how it thinks about the "how"/"what"-vectors that flow through it.
 +++
 
-:::{tip} Tensors
+:::{seealso} Tensors
 :class: dropdown
 
 You may have heard about "tensors" in the context of AI. A tensor is the generalization of scalars, vectors, and matrices.
@@ -192,7 +192,7 @@ $$
 
 Note that the two instances of $\texttt{"time"}$ used the same token values, but each one used its corresponding (different) position values.
 
-:::{tip} Terminology details
+:::{note} Terminology details
 :class: simple dropdown
 The token values (without position) are called {dfn}`token embeddings`, and the position values are {dfn}`position embeddings`. "Embedding" here just means "a vector that encodes what we know."
 
@@ -233,7 +233,7 @@ Since we're not interested in that level of detail, I'm just going to call the "
 
 #### In summary
 
-:::{important} Important!
+:::{tip} Important!
 :class: simple
 Did I lose you a bit with the math? Here's where to snap back.
 :::
@@ -319,7 +319,7 @@ Feed-forward networks (which I'll refer to as just FFNs from here on) are one of
 Within a transformer, FFNs are the _second_ component, after attention. But FFNs are simpler, and a better introduction to ML concepts, so I'm putting them first in this chapter.
 :::
 
-:::{tip} A note on precise terminology
+:::{note} A note on precise terminology
 :class: dropdown
 FFN is technically a broad category of neural nets --- which themselves are a broad category of AI constructs that boil down to "a network of parameters that information flows through." The defining aspect of FFNs is that data always flows in one direction (as opposed to other neural nets, where it can loop).
 
@@ -358,7 +358,7 @@ So, now we just need a way to turn our 2-vector into a scalar. If you remember t
 
 Note that the weight vectors connect every element of the input vector to every element of the output vector. This property is called {dfn}`fully connected`, and it's a crucial part of FFNs' functionality.
 
-:::{tip} That precise terminology again
+:::{seealso} That precise terminology again
 :class: dropdown
 If we're going by precise terminology, not all FFNs are fully connected. The fully-connectedness is one of the properties that define MLPs specifically.
 :::
@@ -443,7 +443,7 @@ In an FFN's layer, $ax$ is the matrix multiplication, and $b$ is the bias vector
 
 ### Self-attention
 
-:::{tip} Tricky stuff ahead
+:::{warning} Tricky stuff ahead
 There's a lot going on in this section, so it may take a couple read-throughs and tracing through the steps. I'll try to walk it through as carefully as I can, but just be warned: if this seems hard to understand, it's because it is!
 :::
 
@@ -456,7 +456,7 @@ Because the LLM's job is always to predict the next token, it never tries to "re
 :::{drawio} images/no-math/attention-generally
 :::
 
-:::{tip} Some terminology
+:::{note} Some terminology
 :class: simple
 - The LLM jargon for "is affected by" is that the second word {dfn}`attends to` the first --- hence "attention". The "self" in "self-attention" refers to the fact that the prompt is looking at its own, internal relationships.
 - The word being affected ("pie") is the {dfn}`query token`
@@ -502,7 +502,7 @@ And now that we have two equal-length vectors, we can calculate their dot produc
 :::{drawio} images/no-math/attention-score
 :::
 
-:::{tip} Weight matrices
+:::{important} Weight matrices
 All of the transformations used just three matrices: the query, key, and value weight matrices. While there are lots of input embeddings (one per input token), the attention calculations for all of them share these matrices.
 
 For example, every time we look at an input embedding and ask "how does this behave as a query token?", we'll always use the same query matrix. This matrix learns everything about what it means to be a query, across all possible query tokens.

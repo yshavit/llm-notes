@@ -75,7 +75,7 @@ $$
 }_{3 \times 1 \text{ matrix}}
 $$
 
-:::{tip} Tensors more generally
+:::{seealso} Tensors more generally
 :class: dropdown
 
 In math and physics, tensors have other properties. We don't need them, so you can basically think of a tensor as "like a matrix, but with more than two indices."
@@ -118,7 +118,7 @@ matrix multiplication:
   The expression $A \cdot B$ can also be written as just $AB$.
 +++
 
-:::{note} Pay attention to the shapes of these operations
+:::{tip} Pay attention to the shapes of these operations
 I find that in most cases, I don't need to think about the details of these math operations (though we will need to when we look at the LLM's [algebraic reformulations]). What's more useful is the _shape_ of the operations. For example, if I have a vector of size $a$ and I need to turn it into a vector of size $b$, I know I'll need an $a \times b$ matrix:
 
 $$
@@ -268,7 +268,7 @@ When you multiply matrices:
 - The resulting shape is $A_{ \underline{a} \times b } \cdot B_{ b \times \underline{c} } = C_{ \underline{a} \times \underline{c} }$
 - Matrix multiplication is not commutative: $AB \neq BA$ in general.
 
-  :::{hint} Why not?
+  :::{tip} Why not?
   :class: simple dropdown no-margin
 
   If we look at the first cell ($C_{1,1}$), it's:

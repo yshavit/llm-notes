@@ -685,7 +685,7 @@ Just make sure to keep a count of how many tokens you've seen, so that you can u
 
 #### Implementation details
 
-:::{note}
+:::{tip}
 If you're not interested in how to translate this to actual code, you can skip this section and move straight to the [discussion of FFNs below](#algebraic-reformulations-ffn).
 :::
 

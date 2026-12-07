@@ -165,7 +165,7 @@ Since we've already tokenized the input, now we just need to create a vector of 
 :::{drawio} images/input/token-embeddings
 :::
 
-:::{note} Reminder of what these values mean
+:::{tip} Reminder of what these values mean
 As mentioned in {ref}`the training analogy <training-analogy>`, these values are just values that emerge through training. If we intuitively think of the various aspects of the word "be" --- that it can be a semantically light auxiliary verb, that it can denote existence, that it's used in philosophical existentialism, and so on --- then each of these is, very roughly by way of an analogy, a value in the token embedding vector.
 
 Although every embedding vector is technically independent, training will generally cause them to align what each index means. For example, index 1318 may converge towards meaning something like "single-syllable word" across all embeddings in the LLM's vocabulary.

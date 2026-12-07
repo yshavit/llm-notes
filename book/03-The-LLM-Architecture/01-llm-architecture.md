@@ -82,7 +82,7 @@ The output of all this is a probability distribution over every token (every "wo
 :alt: "The quick brown fox" flows into the LLM, which predicts the next word is "jumps". Then, "the quick brown fox jumps" flows into the LLM, and so on.
 :::
 
-:::{important}
+:::{note}
 This is a simplified model that outlines the building blocks. Later, I'll describe how real-world LLMs stack these building blocks to make their models more powerful.
 :::
 

@@ -40,7 +40,7 @@ I'll be using the following conventions throughout this chapter, and in general 
 $d$ and $\delta$ are hyperparameters.
 :::
 
-:::{important} Two small but important notes
+:::{note} Two small but important notes
 
 - $d$ and $\delta$ are technically independent hyperparameters, but in practice, $\delta = d$ in most LLMs. This allows us to stack multiple transformers in a way that makes the LLM much more powerful, as I'll describe in a later chapter.
 - $\delta$ is _not_ a standard name in LLM literature. I'm picking it to show that it's conceptually different from $d$ while highlighting that in practice they're equal.
@@ -49,7 +49,7 @@ $d$ and $\delta$ are hyperparameters.
 
 In the rest of this chapter, I'll explain what this attention is concretely, and how we compute it. I'll start by building an intuition and motivation around what we're building, and then go into the details of how it works. Finally, the last part of this chapter will introduce some important real-world refinements.
 
-:::{attention} Hang onto your butts!
+:::{warning} Hang onto your butts!
 I found this hard to wrap my head around. I've tried to interweave the "what" of the computations with the "why" of why they work as best I can. Be patient with yourself: this is tricky, but it's crucial to understanding how LLMs work.
 :::
 
@@ -95,7 +95,7 @@ That means each element in the grid has to be a $d \times \delta$ matrix:
 
 The problem is that this is an $n \times n \times d \times \delta$ tensor, which would be far too large to reasonably store and train on. Worse yet, it grows by the square of the input size! Ideally, we'd like to have something that only grows as a function of the $d$ hyperparameter.
 
-:::{note} How big are we talking?
+:::{seealso} How big are we talking?
 :class: dropdown
 :open: false
 In a modern LLM, the embedding dimensions $d$ are roughly 4k - 10k, and the context lengths $n$ vary widely, from about 4k to 200k and up. If we assume $n = 8k$ and $d = 4k$ (we'll assume $d = \delta$), and a 4-byte float per value in the tensor, this gives us:
@@ -344,7 +344,7 @@ I'll explain these backwards: first softmax, then the scaling.
 
 Softmax is a function that converts a vector of numbers into a probability distribution. You don't actually need to know its definition, but what _is_ important is that it's sensitive to the scale of its inputs: The larger the scale, the more softmax magnifies differences in probabilities.
 
-::::{tip} Softmax details
+::::{seealso} Softmax details
 :class: dropdown
 :open: false
 

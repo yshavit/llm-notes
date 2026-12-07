@@ -13,7 +13,7 @@ In the self-attention layer, we took input embedding vectors and translated them
 
 At a high level, a {dfn}`feedforward network (FFN)` takes an input vector, transforms it through learned vector parameters, and spits out an output vector. In that sense, it's similar to some of the transformations we saw in the previous chapter on self-attention. But FFNs add one more twist: they group their learned parameters into bundles that each activate selectively, based on the input. Each bundle can specialize on a different pattern, which makes FFNs great for learning isolated facts.
 
-:::{important} An FFN by any other name
+:::{note} An FFN by any other name
 Until now, I've been spelling out "feedforward network" in this book, because it's been an unfamiliar and thus jargony word. But from here on, I'll be referring to it as an FFN.
 :::
 

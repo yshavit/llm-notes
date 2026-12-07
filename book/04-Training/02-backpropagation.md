@@ -614,7 +614,7 @@ $$
 
 In order for the matrix multiplication to work, the unknown bit _must_ have shape $(v \times m)$. And wouldn't you know it, that's exactly the shape of $X^T$.
 
-:::{note} We're just randomly transposing now?
+:::{tip} We're just randomly transposing now?
 
 If you're like me, adding that transpose feels a bit like cheating. Like, yes, it makes the matrix math shape work --- but we can't just add math operations willy-nilly just because it's convenient! After all, the gradient comes from the chain rule, and we we got that definition right at the top of this chapter:
 
